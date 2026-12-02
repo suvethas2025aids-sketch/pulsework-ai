@@ -19,6 +19,7 @@ export default function App() {
       avatarInitials: data.assignee.split(' ').map((n) => n[0]).join('').toUpperCase(),
       tags:           data.tags ? data.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
       progress:       0,
+      attachment:     data.attachment ?? null,
     }
     setTasks((prev) => [newTask, ...prev])
   }

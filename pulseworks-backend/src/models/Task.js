@@ -62,6 +62,10 @@ const taskSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    attachment: {
+      url:      { type: String, default: null }, // Cloudinary HTTPS URL
+      publicId: { type: String, default: null }, // Cloudinary public_id
+    },
   },
   { timestamps: true }
 );
