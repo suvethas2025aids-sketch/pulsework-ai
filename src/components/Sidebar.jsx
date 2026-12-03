@@ -1,28 +1,36 @@
 import { NavLink } from "react-router-dom";
-import { CheckSquare, BarChart2, Settings, Zap, Layers } from "lucide-react";
+import { CheckSquare, BarChart2, Settings, Zap, Layers, Shield } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { useTasks } from "@/context/TaskContext";
 import { useSettings } from "@/context/SettingsContext";
 import { cn } from "@/lib/utils";
 
-const NAV_ITEMS = [
+const BASE_NAV_ITEMS = [
   { icon: CheckSquare, label: "Tasks",     to: "/tasks",     desc: "Manage your work"    },
   { icon: BarChart2,   label: "Analytics", to: "/analytics", desc: "Track progress"      },
   { icon: Settings,    label: "Settings",  to: "/settings",  desc: "Configure workspace" },
 ];
 
 export default function Sidebar() {
+  const { user, isAdmin } = useAuth();
   const { tasks } = useTasks();
   const settings = useSettings();
-  const workspaceName = settings?.workspaceName || "Enterprise Workspace";
-  const profileName = settings?.profile?.name || "John Doe";
-  const profileRole = settings?.profile?.role || "Administrator";
-  const initials = profileName
-    .trim()
-    .split(/\s+/)
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2) || "JD";
+
+  const navItems = isAdmin
+    ? [...BASE_NAV_ITEMS, { icon: Shield, label: "Team & RBAC", to: "/team", desc: "Manage roles & users" }]
+    : BASE_NAV_ITEMS;
+
+  const workspaceName = user?.workspaceName || settings?.workspaceName || "Enterprise Workspace";
+  const profileName = user?.name || settings?.profile?.name || "User";
+  const profileRole = user?.role || settings?.profile?.role || "member";
+  const initials =
+    profileName
+      .trim()
+      .split(/\s+/)
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) || "PW";
   const doneCount = tasks.filter((t) => t.status === "done").length;
   const progressPct = tasks.length === 0 ? 0 : Math.round((doneCount / tasks.length) * 100);
 
@@ -53,7 +61,9 @@ export default function Sidebar() {
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-semibold text-white leading-tight truncate">{workspaceName}</p>
-            <p className="text-[12px] text-slate-400 mt-1 truncate">Production-ready suite</p>
+            <p className="text-[12px] text-slate-400 mt-1 truncate">
+              {isAdmin ? "Admin Access" : "Member Access"}
+            </p>
           </div>
         </div>
       </div>
@@ -65,7 +75,7 @@ export default function Sidebar() {
 
       {/* Nav items */}
       <nav className="flex flex-col gap-1.5 px-4 flex-1 overflow-y-auto">
-        {NAV_ITEMS.map(({ icon: Icon, label, to, desc }) => (
+        {navItems.map(({ icon: Icon, label, to, desc }) => (
           <NavLink
             key={to}
             to={to}
@@ -141,7 +151,7 @@ export default function Sidebar() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-[15px] font-semibold text-slate-100 truncate leading-tight">{profileName}</p>
-            <p className="text-[12px] text-slate-400 mt-0.5 truncate">{profileRole}</p>
+            <p className="text-[12px] text-slate-400 mt-0.5 truncate capitalize">{profileRole}</p>
           </div>
           <span className="text-[12px] text-slate-300 font-mono bg-white/10 px-2.5 py-1 rounded-lg shrink-0">
             v{import.meta.env.VITE_APP_VERSION ?? "1.0.0"}

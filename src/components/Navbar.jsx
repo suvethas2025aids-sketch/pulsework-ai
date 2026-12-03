@@ -1,10 +1,22 @@
 import { useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import { Bell, Search, Menu, X, Zap, ChevronDown, CheckSquare, BarChart2, Settings } from "lucide-react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import {
+  Bell,
+  Search,
+  Menu,
+  X,
+  Zap,
+  CheckSquare,
+  BarChart2,
+  Settings,
+  Shield,
+  LogOut,
+} from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { cn } from "@/lib/utils";
 
-const NAV_LINKS = [
+const BASE_NAV_LINKS = [
   { to: "/tasks",     label: "Tasks",     icon: CheckSquare, desc: "Manage your work" },
   { to: "/analytics", label: "Analytics", icon: BarChart2,   desc: "Track progress"   },
   { to: "/settings",  label: "Settings",  icon: Settings,    desc: "Configure workspace" },
@@ -13,23 +25,37 @@ const NAV_LINKS = [
 const ROUTE_LABELS = {
   "/tasks":     "Tasks Overview",
   "/analytics": "Workspace Analytics",
+  "/team":      "Team & RBAC",
   "/settings":  "Workspace Settings",
 };
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { user, isAdmin, logout } = useAuth();
   const settings = useSettings();
-  const profileName = settings?.profile?.name || "John Doe";
-  const profileRole = settings?.profile?.role || "Admin";
-  const initials = profileName
-    .trim()
-    .split(/\s+/)
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2) || "JD";
+
+  const navLinks = isAdmin
+    ? [...BASE_NAV_LINKS, { to: "/team", label: "Team", icon: Shield, desc: "Admin RBAC & users" }]
+    : BASE_NAV_LINKS;
+
+  const profileName = user?.name || settings?.profile?.name || "User";
+  const profileRole = user?.role || settings?.profile?.role || "member";
+  const initials =
+    profileName
+      .trim()
+      .split(/\s+/)
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) || "PW";
   const currentTitle = ROUTE_LABELS[pathname] ?? "Dashboard";
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
+  };
 
   const pillClass = ({ isActive }) =>
     cn(
@@ -69,7 +95,7 @@ export default function Navbar() {
 
         {/* Center Segmented Nav */}
         <nav className="hidden lg:flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
-          {NAV_LINKS.map(({ to, label }) => (
+          {navLinks.map(({ to, label }) => (
             <NavLink key={to} to={to} className={pillClass}>
               {label}
             </NavLink>
@@ -96,19 +122,31 @@ export default function Navbar() {
 
           <div className="hidden sm:block w-px h-7 bg-slate-200 mx-1.5" />
 
-          <button
-            type="button"
-            className="hidden sm:flex items-center gap-3 pl-1.5 pr-3 py-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
-          >
+          <div className="hidden sm:flex items-center gap-3 pl-1.5 pr-2 py-1.5 rounded-xl">
             <div className="w-9 h-9 gradient-primary rounded-full flex items-center justify-center text-white text-[13px] font-bold shadow-sm">
               {initials}
             </div>
             <div className="hidden md:flex flex-col items-start leading-none">
               <span className="text-[14px] font-semibold text-slate-800">{profileName}</span>
-              <span className="text-[12px] text-slate-500 mt-1">{profileRole}</span>
+              <span
+                className={cn(
+                  "text-[11px] font-semibold uppercase tracking-wider mt-1 px-1.5 py-0.5 rounded",
+                  isAdmin ? "bg-indigo-100 text-indigo-700" : "bg-slate-100 text-slate-600"
+                )}
+              >
+                {profileRole}
+              </span>
             </div>
-            <ChevronDown className="hidden md:block w-4 h-4 text-slate-400" />
-          </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sign out"
+              aria-label="Sign out"
+              className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
 
           <button
             type="button"
@@ -124,7 +162,7 @@ export default function Navbar() {
       {/* Mobile menu */}
       {menuOpen && (
         <div className="md:hidden fixed inset-x-0 top-[72px] bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xl z-30 p-4 flex flex-col gap-1.5">
-          {NAV_LINKS.map(({ to, label, icon: Icon, desc }) => (
+          {navLinks.map(({ to, label, icon: Icon, desc }) => (
             <NavLink key={to} to={to} className={mobileLinkClass} onClick={() => setMenuOpen(false)}>
               <Icon className="w-5 h-5 shrink-0" />
               <div className="flex flex-col">
@@ -133,6 +171,14 @@ export default function Navbar() {
               </div>
             </NavLink>
           ))}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex items-center gap-3.5 text-[15px] font-semibold text-red-600 hover:bg-red-50 px-4 py-3 rounded-xl mt-2 border-t border-slate-100 cursor-pointer"
+          >
+            <LogOut className="w-5 h-5 shrink-0" />
+            <span>Sign Out</span>
+          </button>
         </div>
       )}
     </>

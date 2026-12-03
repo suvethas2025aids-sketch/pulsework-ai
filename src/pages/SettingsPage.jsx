@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/zodResolver";
 import { z } from "zod";
+import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useTasks } from "@/context/TaskContext";
 import { Input } from "@/components/ui/input";
@@ -96,7 +97,8 @@ export default function SettingsPage() {
     resetWorkspace,
   } = useSettings();
 
-  const { tasks } = useTasks();
+  const { user, isAdmin, updateProfile } = useAuth();
+  const { tasks, clearAllTasks } = useTasks();
 
   const env     = import.meta.env.VITE_APP_ENV     ?? "development";
   const version = import.meta.env.VITE_APP_VERSION ?? "1.0.0";
@@ -115,6 +117,16 @@ export default function SettingsPage() {
     defaultValues: profile,
   });
 
+  useEffect(() => {
+    if (user) {
+      profileForm.reset({
+        name: user.name || profile.name,
+        email: user.email || profile.email,
+        role: user.role || profile.role,
+      });
+    }
+  }, [user, profileForm, profile.name, profile.email, profile.role]);
+
   /* Workspace form */
   const workspaceForm = useForm({
     resolver: zodResolver(workspaceSchema),
@@ -122,8 +134,11 @@ export default function SettingsPage() {
   });
 
   /* Handlers */
-  const handleProfileSave = (data) => {
-    setProfile(data);
+  const handleProfileSave = async (data) => {
+    if (updateProfile) {
+      await updateProfile({ name: data.name }).catch(() => {});
+    }
+    setProfile((prev) => ({ ...prev, name: data.name }));
     setProfileSaved(true);
     setTimeout(() => setProfileSaved(false), 3000);
   };
@@ -192,14 +207,14 @@ export default function SettingsPage() {
               </div>
               <div className="flex flex-col gap-2">
                 <Label className="text-[13px] font-semibold text-slate-600 uppercase tracking-wider">Email</Label>
-                <Input className="h-11 text-[15px]" type="email" {...profileForm.register("email")} />
+                <Input className="h-11 text-[15px] bg-slate-50" type="email" readOnly {...profileForm.register("email")} />
                 {profileForm.formState.errors.email && (
                   <p className="text-[13px] text-red-500">{profileForm.formState.errors.email.message}</p>
                 )}
               </div>
               <div className="flex flex-col gap-2">
-                <Label className="text-[13px] font-semibold text-slate-600 uppercase tracking-wider">Role</Label>
-                <Input className="h-11 text-[15px]" {...profileForm.register("role")} />
+                <Label className="text-[13px] font-semibold text-slate-600 uppercase tracking-wider">RBAC Role</Label>
+                <Input className="h-11 text-[15px] bg-slate-50 capitalize" readOnly {...profileForm.register("role")} />
                 {profileForm.formState.errors.role && (
                   <p className="text-[13px] text-red-500">{profileForm.formState.errors.role.message}</p>
                 )}
@@ -474,14 +489,19 @@ export default function SettingsPage() {
                 <p className="text-[15px] font-bold text-slate-800">Clear All Tasks</p>
                 <p className="text-[13px] text-slate-500 mt-1">
                   Permanently deletes all {tasks.length} tasks from your workspace. This cannot be undone.
+                  {!isAdmin && " (Admin role required)"}
                 </p>
               </div>
               <Button
                 type="button"
                 variant="outline"
-                className="h-10 px-5 text-[14px] text-red-600 border-red-200 hover:bg-red-50 shrink-0 opacity-50 cursor-not-allowed"
-                disabled
-                title="Connect a backend to enable this"
+                className={cn(
+                  "h-10 px-5 text-[14px] text-red-600 border-red-200 hover:bg-red-50 shrink-0",
+                  !isAdmin && "opacity-50 cursor-not-allowed"
+                )}
+                disabled={!isAdmin || tasks.length === 0}
+                onClick={() => clearAllTasks().catch(() => {})}
+                title={isAdmin ? "Delete all workspace tasks" : "Admin role required"}
               >
                 <Trash2 className="w-4 h-4" />
                 Clear Tasks

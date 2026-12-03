@@ -1,9 +1,10 @@
 import { useEffect, useState, useMemo } from "react";
+import { useAuth } from "@/context/AuthContext";
 import { useTasks } from "@/context/TaskContext";
 import TaskCard from "@/components/TaskCard";
 import TaskForm from "@/components/TaskForm";
 import { Button } from "@/components/ui/button";
-import { Plus, ListTodo, Clock, CheckCircle2, X, Search, ClipboardList } from "lucide-react";
+import { Plus, ListTodo, Clock, CheckCircle2, X, Search, ClipboardList, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const STAT_CONFIG = [
@@ -20,7 +21,8 @@ const FILTERS = [
 ];
 
 export default function TasksPage() {
-  const { tasks, addTask } = useTasks();
+  const { isAdmin } = useAuth();
+  const { tasks, addTask, deleteTask, taskError, clearTaskError, setTaskError } = useTasks();
   const [showForm,   setShowForm]   = useState(false);
   const [filter,     setFilter]     = useState("all");
   const [search,     setSearch]     = useState("");
@@ -33,11 +35,23 @@ export default function TasksPage() {
     return () => window.removeEventListener("keydown", handler);
   }, [showForm]);
 
-  const handleCreate = (task) => {
-    addTask(task);
-    setFilter("all");
-    setSearch("");
-    setShowForm(false);
+  const handleCreate = async (task) => {
+    try {
+      await addTask(task);
+      setFilter("all");
+      setSearch("");
+      setShowForm(false);
+    } catch (err) {
+      setTaskError(err?.message || "Failed to create task");
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await deleteTask(id);
+    } catch (err) {
+      setTaskError(err?.message || "Failed to delete task");
+    }
   };
 
   const stats = {
@@ -154,6 +168,19 @@ export default function TasksPage() {
         </div>
       </div>
 
+      {/* ── Error Banner ────────────────────────────────── */}
+      {taskError && (
+        <div className="flex items-center justify-between gap-3 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 mb-6 text-[14px]">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{taskError}</span>
+          </div>
+          <button type="button" onClick={clearTaskError} className="text-red-500 hover:text-red-700 cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* ── Task grid / Empty state ──────────────────────── */}
       {filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -181,7 +208,12 @@ export default function TasksPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {filtered.map((task) => (
-            <TaskCard key={task.id} task={task} />
+            <TaskCard
+              key={task.id}
+              task={task}
+              canDelete={isAdmin}
+              onDelete={handleDelete}
+            />
           ))}
         </div>
       )}

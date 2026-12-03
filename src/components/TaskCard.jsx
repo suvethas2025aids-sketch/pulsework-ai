@@ -1,4 +1,4 @@
-import { Calendar } from "lucide-react";
+import { Calendar, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const PRIORITY_STYLES = {
@@ -32,7 +32,7 @@ function getInitials(name) {
   );
 }
 
-export default function TaskCard({ task }) {
+export default function TaskCard({ task, canDelete = false, onDelete }) {
   const p = PRIORITY_STYLES[task.priority] ?? PRIORITY_STYLES.medium;
   const statusStyle = STATUS_STYLES[task.status] ?? STATUS_STYLES.todo;
   const statusLabel = STATUS_LABELS[task.status] ?? task.status;
@@ -40,7 +40,7 @@ export default function TaskCard({ task }) {
   return (
     <article
       className={cn(
-        "card-surface rounded-2xl border-l-[5px] p-6 lg:p-7 min-h-[220px] flex flex-col gap-4 card-hover cursor-pointer",
+        "card-surface rounded-2xl border-l-[5px] p-6 lg:p-7 min-h-[220px] flex flex-col gap-4 card-hover",
         p.border
       )}
     >
@@ -49,15 +49,31 @@ export default function TaskCard({ task }) {
         <h3 className="font-semibold text-slate-900 text-[17px] lg:text-[18px] leading-snug line-clamp-2 flex-1">
           {task.title}
         </h3>
-        <span
-          className={cn(
-            "inline-flex items-center gap-1.5 text-[12px] px-3 py-1 rounded-full font-semibold ring-1 shrink-0 capitalize whitespace-nowrap",
-            p.badge
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 text-[12px] px-3 py-1 rounded-full font-semibold ring-1 capitalize whitespace-nowrap",
+              p.badge
+            )}
+          >
+            <span className={cn("w-1.5 h-1.5 rounded-full", p.dot)} />
+            {task.priority}
+          </span>
+          {canDelete && onDelete && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(task.id);
+              }}
+              aria-label={`Delete ${task.title}`}
+              title="Delete task (Admin)"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
           )}
-        >
-          <span className={cn("w-1.5 h-1.5 rounded-full", p.dot)} />
-          {task.priority}
-        </span>
+        </div>
       </div>
 
       {/* Description */}
