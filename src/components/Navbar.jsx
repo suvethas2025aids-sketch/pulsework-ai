@@ -11,20 +11,23 @@ import {
   Settings,
   Shield,
   LogOut,
+  Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { cn } from "@/lib/utils";
 
 const BASE_NAV_LINKS = [
-  { to: "/tasks",     label: "Tasks",     icon: CheckSquare, desc: "Manage your work" },
-  { to: "/analytics", label: "Analytics", icon: BarChart2,   desc: "Track progress"   },
-  { to: "/settings",  label: "Settings",  icon: Settings,    desc: "Configure workspace" },
+  { to: "/tasks",     label: "Tasks",        icon: CheckSquare, desc: "Manage your work"      },
+  { to: "/analytics", label: "Analytics",    icon: BarChart2,   desc: "Track progress"        },
+  { to: "/ai",        label: "AI Assistant", icon: Sparkles,    desc: "Project management AI" },
+  { to: "/settings",  label: "Settings",     icon: Settings,    desc: "Configure workspace"   },
 ];
 
 const ROUTE_LABELS = {
   "/tasks":     "Tasks Overview",
   "/analytics": "Workspace Analytics",
+  "/ai":        "AI Assistant",
   "/team":      "Team & RBAC",
   "/settings":  "Workspace Settings",
 };

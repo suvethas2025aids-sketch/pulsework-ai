@@ -1,5 +1,6 @@
 import { Calendar, Paperclip, Tag, User } from 'lucide-react'
-import { Badge }                          from '@/components/ui/Badge'
+import AISummarizer from '@/components/AISummarizer'
+import { Badge }    from '@/components/ui/Badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 
 const PRIORITY_VARIANT = { critical: 'critical', high: 'high', medium: 'medium', low: 'low' }
@@ -83,6 +84,9 @@ export default function TaskCard({ task }) {
             </span>
           </div>
         </div>
+
+        {/* AI summarizer */}
+        <AISummarizer task={task} />
 
       </CardContent>
     </Card>

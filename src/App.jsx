@@ -11,6 +11,7 @@ import TasksPage from "@/pages/TasksPage";
 import AnalyticsPage from "@/pages/AnalyticsPage";
 import SettingsPage from "@/pages/SettingsPage";
 import TeamPage from "@/pages/TeamPage";
+import AIChatPage from "@/pages/AIChatPage";
 
 function ProtectedLayout() {
   const { isAuthenticated, loading } = useAuth();
@@ -40,6 +41,7 @@ function ProtectedLayout() {
               <Route path="/" element={<Navigate to="/tasks" replace />} />
               <Route path="/tasks" element={<TasksPage />} />
               <Route path="/analytics" element={<AnalyticsPage />} />
+              <Route path="/ai" element={<AIChatPage />} />
               <Route path="/team" element={<TeamPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<Navigate to="/tasks" replace />} />

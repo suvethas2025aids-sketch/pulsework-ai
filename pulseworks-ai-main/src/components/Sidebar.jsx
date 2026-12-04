@@ -1,16 +1,21 @@
-import { BarChart2, CheckSquare, ChevronLeft, ChevronRight, LayoutDashboard, Settings } from 'lucide-react'
+import { BarChart2, Bot, CheckSquare, ChevronLeft, ChevronRight, LayoutDashboard, Settings } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
+import { useAuth } from '@/context/AuthContext'
 
 const NAV_ITEMS = [
-  { label: 'Dashboard', icon: LayoutDashboard, page: 'dashboard' },
-  { label: 'Tasks',     icon: CheckSquare,     page: 'tasks'     },
-  { label: 'Analytics', icon: BarChart2,        page: 'analytics' },
-  { label: 'Settings',  icon: Settings,         page: 'settings'  },
+  { label: 'Dashboard',    icon: LayoutDashboard, page: 'dashboard' },
+  { label: 'Tasks',        icon: CheckSquare,     page: 'tasks'     },
+  { label: 'Analytics',    icon: BarChart2,        page: 'analytics' },
+  { label: 'AI Assistant', icon: Bot,              page: 'ai-chat'   },
+  { label: 'Settings',     icon: Settings,         page: 'settings'  },
 ]
 
 export default function Sidebar({ activePage, onNavigate }) {
   const [collapsed, setCollapsed] = useState(false)
+  const { user } = useAuth()
+  const workspaceName = user?.workspaceName ?? 'PulseWorks AI'
+  const roleLabel     = user?.role === 'admin' ? 'Admin workspace' : 'Member workspace'
 
   return (
     <aside
@@ -39,11 +44,18 @@ export default function Sidebar({ activePage, onNavigate }) {
               'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors text-left w-full cursor-pointer',
               activePage === page
                 ? 'bg-indigo-100 text-indigo-700 font-medium'
-                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
+                : page === 'ai-chat'
+                  ? 'text-indigo-500 hover:bg-indigo-50 hover:text-indigo-700'
+                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
             )}
           >
             <Icon className="w-4 h-4 shrink-0" />
             {!collapsed && <span>{label}</span>}
+            {!collapsed && page === 'ai-chat' && (
+              <span className="ml-auto text-[9px] font-semibold tracking-wide bg-indigo-100 text-indigo-600 rounded-full px-1.5 py-0.5">
+                AI
+              </span>
+            )}
           </button>
         ))}
       </nav>
@@ -51,8 +63,8 @@ export default function Sidebar({ activePage, onNavigate }) {
       {/* Workspace badge */}
       {!collapsed && (
         <div className="mt-auto mx-2 px-3 py-2 rounded-lg bg-indigo-50 border border-indigo-100">
-          <p className="text-xs font-medium text-indigo-700">Enterprise Workspace</p>
-          <p className="text-xs text-indigo-500 mt-0.5">5 members · Free trial</p>
+          <p className="text-xs font-medium text-indigo-700 truncate">{workspaceName}</p>
+          <p className="text-xs text-indigo-500 mt-0.5">{roleLabel}</p>
         </div>
       )}
     </aside>

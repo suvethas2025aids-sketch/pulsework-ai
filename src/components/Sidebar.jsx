@@ -1,14 +1,15 @@
 import { NavLink } from "react-router-dom";
-import { CheckSquare, BarChart2, Settings, Zap, Layers, Shield } from "lucide-react";
+import { CheckSquare, BarChart2, Settings, Zap, Layers, Shield, Sparkles } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTasks } from "@/context/TaskContext";
 import { useSettings } from "@/context/SettingsContext";
 import { cn } from "@/lib/utils";
 
 const BASE_NAV_ITEMS = [
-  { icon: CheckSquare, label: "Tasks",     to: "/tasks",     desc: "Manage your work"    },
-  { icon: BarChart2,   label: "Analytics", to: "/analytics", desc: "Track progress"      },
-  { icon: Settings,    label: "Settings",  to: "/settings",  desc: "Configure workspace" },
+  { icon: CheckSquare, label: "Tasks",        to: "/tasks",     desc: "Manage your work"       },
+  { icon: BarChart2,   label: "Analytics",    to: "/analytics", desc: "Track progress"         },
+  { icon: Sparkles,    label: "AI Assistant", to: "/ai",        desc: "Project management AI"  },
+  { icon: Settings,    label: "Settings",     to: "/settings",  desc: "Configure workspace"    },
 ];
 
 export default function Sidebar() {
@@ -111,6 +112,14 @@ export default function Sidebar() {
                         )}
                       >
                         {tasks.length}
+                      </span>
+                    )}
+                    {to === "/ai" && (
+                      <span className={cn(
+                        "text-[10px] font-bold px-2 py-0.5 rounded-full leading-tight tracking-wide uppercase",
+                        isActive ? "bg-white/25 text-white" : "bg-indigo-500/30 text-indigo-300"
+                      )}>
+                        AI
                       </span>
                     )}
                   </div>

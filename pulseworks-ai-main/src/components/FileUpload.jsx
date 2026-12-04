@@ -45,6 +45,7 @@ export default function FileUpload({ value, onChange, error }) {
 
       const { data } = await axios.post(UPLOAD_URL, form, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        withCredentials: true,
         onUploadProgress: (e) => {
           if (e.total) setProgress(Math.round((e.loaded / e.total) * 100))
         },
