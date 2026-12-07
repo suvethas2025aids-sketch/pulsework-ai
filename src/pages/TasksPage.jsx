@@ -22,7 +22,7 @@ const FILTERS = [
 
 export default function TasksPage() {
   const { isAdmin } = useAuth();
-  const { tasks, addTask, deleteTask, taskError, clearTaskError, setTaskError } = useTasks();
+  const { tasks, addTask, updateTask, deleteTask, taskError, clearTaskError, setTaskError } = useTasks();
   const [showForm,   setShowForm]   = useState(false);
   const [filter,     setFilter]     = useState("all");
   const [search,     setSearch]     = useState("");
@@ -51,6 +51,14 @@ export default function TasksPage() {
       await deleteTask(id);
     } catch (err) {
       setTaskError(err?.message || "Failed to delete task");
+    }
+  };
+
+  const handleStatusChange = async (id, nextStatus) => {
+    try {
+      await updateTask(id, { status: nextStatus });
+    } catch (err) {
+      setTaskError(err?.message || "Failed to update task status");
     }
   };
 
@@ -213,6 +221,7 @@ export default function TasksPage() {
               task={task}
               canDelete={isAdmin}
               onDelete={handleDelete}
+              onStatusChange={handleStatusChange}
             />
           ))}
         </div>

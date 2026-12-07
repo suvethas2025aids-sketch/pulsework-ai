@@ -32,10 +32,16 @@ function getInitials(name) {
   );
 }
 
-export default function TaskCard({ task, canDelete = false, onDelete }) {
+export default function TaskCard({ task, canDelete = false, onDelete, onStatusChange }) {
   const p = PRIORITY_STYLES[task.priority] ?? PRIORITY_STYLES.medium;
   const statusStyle = STATUS_STYLES[task.status] ?? STATUS_STYLES.todo;
   const statusLabel = STATUS_LABELS[task.status] ?? task.status;
+
+  const NEXT_STATUS = {
+    todo: "in-progress",
+    "in-progress": "done",
+    done: "todo",
+  };
 
   return (
     <article
@@ -83,9 +89,23 @@ export default function TaskCard({ task, canDelete = false, onDelete }) {
 
       {/* Footer */}
       <div className="flex items-center justify-between gap-3 flex-wrap pt-4 border-t border-slate-100 mt-auto">
-        <span className={cn("text-[13px] px-3 py-1 rounded-full font-semibold whitespace-nowrap", statusStyle)}>
-          {statusLabel}
-        </span>
+        {onStatusChange ? (
+          <button
+            type="button"
+            onClick={() => onStatusChange(task.id, NEXT_STATUS[task.status] ?? "todo")}
+            title="Click to advance status"
+            className={cn(
+              "text-[13px] px-3 py-1 rounded-full font-semibold whitespace-nowrap transition-transform hover:scale-[1.03] cursor-pointer",
+              statusStyle
+            )}
+          >
+            {statusLabel}
+          </button>
+        ) : (
+          <span className={cn("text-[13px] px-3 py-1 rounded-full font-semibold whitespace-nowrap", statusStyle)}>
+            {statusLabel}
+          </span>
+        )}
         <div className="flex items-center gap-3.5">
           <div className="flex items-center gap-1.5 text-[13px] text-slate-500 font-medium">
             <Calendar className="w-4 h-4 text-slate-400" />

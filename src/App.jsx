@@ -1,13 +1,16 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { RealtimeProvider } from "@/context/RealtimeContext";
 import { TaskProvider } from "@/context/TaskContext";
 import { SettingsProvider } from "@/context/SettingsContext";
 import SystemBanner from "@/components/SystemBanner";
 import Navbar from "@/components/Navbar";
 import Sidebar from "@/components/Sidebar";
+import NotificationToast from "@/components/NotificationToast";
 import AuthPage from "@/pages/AuthPage";
 import TasksPage from "@/pages/TasksPage";
+import ActivityChatPage from "@/pages/ActivityChatPage";
 import AnalyticsPage from "@/pages/AnalyticsPage";
 import SettingsPage from "@/pages/SettingsPage";
 import TeamPage from "@/pages/TeamPage";
@@ -40,6 +43,7 @@ function ProtectedLayout() {
             <Routes>
               <Route path="/" element={<Navigate to="/tasks" replace />} />
               <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/activity" element={<ActivityChatPage />} />
               <Route path="/analytics" element={<AnalyticsPage />} />
               <Route path="/ai" element={<AIChatPage />} />
               <Route path="/team" element={<TeamPage />} />
@@ -49,6 +53,7 @@ function ProtectedLayout() {
           </main>
         </div>
       </div>
+      <NotificationToast />
     </div>
   );
 }
@@ -77,13 +82,15 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <SettingsProvider>
-          <TaskProvider>
-            <Routes>
-              <Route path="/login" element={<PublicAuthRoute mode="login" />} />
-              <Route path="/register" element={<PublicAuthRoute mode="register" />} />
-              <Route path="/*" element={<ProtectedLayout />} />
-            </Routes>
-          </TaskProvider>
+          <RealtimeProvider>
+            <TaskProvider>
+              <Routes>
+                <Route path="/login" element={<PublicAuthRoute mode="login" />} />
+                <Route path="/register" element={<PublicAuthRoute mode="register" />} />
+                <Route path="/*" element={<ProtectedLayout />} />
+              </Routes>
+            </TaskProvider>
+          </RealtimeProvider>
         </SettingsProvider>
       </AuthProvider>
     </BrowserRouter>

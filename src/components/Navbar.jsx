@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
@@ -12,20 +12,25 @@ import {
   Shield,
   LogOut,
   Sparkles,
+  Radio,
+  CheckCheck,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useRealtime } from "@/context/RealtimeContext";
 import { useSettings } from "@/context/SettingsContext";
 import { cn } from "@/lib/utils";
 
 const BASE_NAV_LINKS = [
-  { to: "/tasks",     label: "Tasks",        icon: CheckSquare, desc: "Manage your work"      },
-  { to: "/analytics", label: "Analytics",    icon: BarChart2,   desc: "Track progress"        },
-  { to: "/ai",        label: "AI Assistant", icon: Sparkles,    desc: "Project management AI" },
-  { to: "/settings",  label: "Settings",     icon: Settings,    desc: "Configure workspace"   },
+  { to: "/tasks",     label: "Tasks",           icon: CheckSquare, desc: "Manage your work"       },
+  { to: "/activity",  label: "Activity & Chat", icon: Radio,       desc: "Live feed & team chat"  },
+  { to: "/analytics", label: "Analytics",       icon: BarChart2,   desc: "Track progress"         },
+  { to: "/ai",        label: "AI Assistant",    icon: Sparkles,    desc: "Project management AI"  },
+  { to: "/settings",  label: "Settings",        icon: Settings,    desc: "Configure workspace"    },
 ];
 
 const ROUTE_LABELS = {
   "/tasks":     "Tasks Overview",
+  "/activity":  "Live Activity & Notification Chat",
   "/analytics": "Workspace Analytics",
   "/ai":        "AI Assistant",
   "/team":      "Team & RBAC",
@@ -34,10 +39,30 @@ const ROUTE_LABELS = {
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef(null);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, isAdmin, logout } = useAuth();
+  const realtime = useRealtime();
   const settings = useSettings();
+
+  const userId = user?.id ?? user?._id ?? "";
+  const unreadCount = realtime?.unreadCount ?? 0;
+  const recentActivities = (realtime?.activities ?? []).slice(0, 6);
+  const connectionStatus = realtime?.connectionStatus ?? "disconnected";
+  const onlineCount = realtime?.onlineUsers?.length ?? 0;
+
+  useEffect(() => {
+    if (!notifOpen) return undefined;
+    const handleOutside = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotifOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", handleOutside);
+    return () => window.removeEventListener("mousedown", handleOutside);
+  }, [notifOpen]);
 
   const navLinks = isAdmin
     ? [...BASE_NAV_LINKS, { to: "/team", label: "Team", icon: Shield, desc: "Admin RBAC & users" }]
@@ -110,18 +135,121 @@ export default function Navbar() {
           <button
             type="button"
             aria-label="Search workspace"
+            onClick={() => navigate("/tasks")}
             className="hidden sm:flex w-10 h-10 items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <Search className="w-[18px] h-[18px]" />
           </button>
-          <button
-            type="button"
-            aria-label="Notifications"
-            className="relative w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
-          >
-            <Bell className="w-[18px] h-[18px]" />
-            <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-indigo-500 rounded-full ring-2 ring-white" />
-          </button>
+
+          <div className="relative" ref={notifRef}>
+            <button
+              type="button"
+              aria-label="Notifications"
+              onClick={() => setNotifOpen((prev) => !prev)}
+              className="relative w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              <Bell className="w-[18px] h-[18px]" />
+              {unreadCount > 0 ? (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-indigo-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-2 ring-white">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              ) : (
+                <span
+                  className={cn(
+                    "absolute top-2.5 right-2.5 w-2 h-2 rounded-full ring-2 ring-white",
+                    connectionStatus === "connected" ? "bg-emerald-500" : "bg-slate-300"
+                  )}
+                />
+              )}
+            </button>
+
+            {notifOpen && (
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 overflow-hidden">
+                <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[14px] font-bold text-slate-900">Live Notifications</p>
+                    <p className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
+                      <span
+                        className={cn(
+                          "w-2 h-2 rounded-full",
+                          connectionStatus === "connected" ? "bg-emerald-500" : "bg-amber-400"
+                        )}
+                      />
+                      {connectionStatus === "connected"
+                        ? `Socket.io live (${onlineCount} online)`
+                        : "Syncing connection..."}
+                    </p>
+                  </div>
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => realtime?.markActivitiesRead("all")}
+                      className="inline-flex items-center gap-1 text-[12px] font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                    >
+                      <CheckCheck className="w-3.5 h-3.5" />
+                      Mark read
+                    </button>
+                  )}
+                </div>
+
+                <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                  {recentActivities.length === 0 ? (
+                    <div className="p-6 text-center text-[13px] text-slate-400">
+                      No workspace activity yet.
+                    </div>
+                  ) : (
+                    recentActivities.map((item) => {
+                      const isUnread =
+                        !Array.isArray(item.readBy) || !item.readBy.includes(userId);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            if (isUnread) realtime?.markActivitiesRead([item.id]);
+                            setNotifOpen(false);
+                            navigate("/activity");
+                          }}
+                          className={cn(
+                            "w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors flex items-start gap-2.5 cursor-pointer",
+                            isUnread && "bg-indigo-50/40"
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "w-2 h-2 rounded-full mt-1.5 shrink-0",
+                              isUnread ? "bg-indigo-600" : "bg-slate-200"
+                            )}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[13px] font-semibold text-slate-800 truncate">
+                              {item.title}
+                            </p>
+                            <p className="text-[12px] text-slate-500 line-clamp-2 mt-0.5">
+                              {item.description}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div className="p-2.5 bg-slate-50 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotifOpen(false);
+                      navigate("/activity");
+                    }}
+                    className="w-full py-2 rounded-xl text-[13px] font-semibold text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                  >
+                    Open Activity Feed &amp; Chat &rarr;
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
 
           <div className="hidden sm:block w-px h-7 bg-slate-200 mx-1.5" />
 

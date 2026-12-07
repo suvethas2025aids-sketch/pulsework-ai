@@ -1,11 +1,14 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { useRealtime } from "@/context/RealtimeContext";
 import { apiRequest } from "@/lib/apiClient";
 
 const TaskContext = createContext(null);
 
 export function TaskProvider({ children }) {
   const { isAuthenticated } = useAuth();
+  const realtime = useRealtime();
+  const subscribeTaskEvents = realtime?.subscribeTaskEvents;
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(false);
   const [taskError, setTaskError] = useState("");
@@ -42,6 +45,25 @@ export function TaskProvider({ children }) {
     return () => controller.abort();
   }, [isAuthenticated]);
 
+  useEffect(() => {
+    if (!isAuthenticated || !subscribeTaskEvents) return undefined;
+    return subscribeTaskEvents(({ type, payload }) => {
+      if (type === "task:created" && payload?.id) {
+        setTasks((prev) =>
+          prev.some((t) => t.id === payload.id) ? prev : [payload, ...prev]
+        );
+      } else if (type === "task:updated" && payload?.id) {
+        setTasks((prev) =>
+          prev.map((t) => (t.id === payload.id ? payload : t))
+        );
+      } else if (type === "task:deleted" && payload?.id) {
+        setTasks((prev) => prev.filter((t) => t.id !== payload.id));
+      } else if (type === "task:cleared") {
+        setTasks([]);
+      }
+    });
+  }, [isAuthenticated, subscribeTaskEvents]);
+
   const addTask = async (task) => {
     setTaskError("");
     const payload = await apiRequest("/tasks", {
@@ -56,7 +78,9 @@ export function TaskProvider({ children }) {
       },
     });
     if (payload?.success && payload.data) {
-      setTasks((prev) => [payload.data, ...prev]);
+      setTasks((prev) =>
+        prev.some((t) => t.id === payload.data.id) ? prev : [payload.data, ...prev]
+      );
       return payload.data;
     }
     return null;

@@ -1,21 +1,26 @@
 import { NavLink } from "react-router-dom";
-import { CheckSquare, BarChart2, Settings, Zap, Layers, Shield, Sparkles } from "lucide-react";
+import { CheckSquare, BarChart2, Settings, Zap, Layers, Shield, Sparkles, Radio } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useRealtime } from "@/context/RealtimeContext";
 import { useTasks } from "@/context/TaskContext";
 import { useSettings } from "@/context/SettingsContext";
 import { cn } from "@/lib/utils";
 
 const BASE_NAV_ITEMS = [
-  { icon: CheckSquare, label: "Tasks",        to: "/tasks",     desc: "Manage your work"       },
-  { icon: BarChart2,   label: "Analytics",    to: "/analytics", desc: "Track progress"         },
-  { icon: Sparkles,    label: "AI Assistant", to: "/ai",        desc: "Project management AI"  },
-  { icon: Settings,    label: "Settings",     to: "/settings",  desc: "Configure workspace"    },
+  { icon: CheckSquare, label: "Tasks",           to: "/tasks",     desc: "Manage your work"       },
+  { icon: Radio,       label: "Activity & Chat", to: "/activity",  desc: "Live feed & team chat"  },
+  { icon: BarChart2,   label: "Analytics",       to: "/analytics", desc: "Track progress"         },
+  { icon: Sparkles,    label: "AI Assistant",    to: "/ai",        desc: "Project management AI"  },
+  { icon: Settings,    label: "Settings",        to: "/settings",  desc: "Configure workspace"    },
 ];
 
 export default function Sidebar() {
   const { user, isAdmin } = useAuth();
+  const realtime = useRealtime();
   const { tasks } = useTasks();
   const settings = useSettings();
+  const unreadCount = realtime?.unreadCount ?? 0;
+  const isLive = realtime?.connectionStatus === "connected";
 
   const navItems = isAdmin
     ? [...BASE_NAV_ITEMS, { icon: Shield, label: "Team & RBAC", to: "/team", desc: "Manage roles & users" }]
@@ -120,6 +125,28 @@ export default function Sidebar() {
                         isActive ? "bg-white/25 text-white" : "bg-indigo-500/30 text-indigo-300"
                       )}>
                         AI
+                      </span>
+                    )}
+                    {to === "/activity" && (
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full leading-tight",
+                          unreadCount > 0
+                            ? isActive
+                              ? "bg-white/25 text-white"
+                              : "bg-indigo-500 text-white"
+                            : isActive
+                              ? "bg-white/20 text-white"
+                              : "bg-white/10 text-emerald-300"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "w-1.5 h-1.5 rounded-full",
+                            isLive ? "bg-emerald-400" : "bg-slate-400"
+                          )}
+                        />
+                        {unreadCount > 0 ? unreadCount : "LIVE"}
                       </span>
                     )}
                   </div>
