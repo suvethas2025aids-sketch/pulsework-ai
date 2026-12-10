@@ -14,6 +14,12 @@ function sanitizeUserOutput(userDoc) {
   return plain;
 }
 
+function ensureJwtSecretConfigured(secret) {
+  if (!secret) {
+    throw new AppError("Authentication is not configured on this server", 500, "AUTH_CONFIG_ERROR");
+  }
+}
+
 export function createAuthController(
   UserModel = User,
   jwtSecret,
@@ -21,6 +27,7 @@ export function createAuthController(
 ) {
   return {
     register: asyncHandler(async (req, res) => {
+      ensureJwtSecretConfigured(jwtSecret);
       const { name, email, password, title, workspaceName } = req.body;
 
       const existing = await UserModel.findOne({ email });
@@ -67,6 +74,7 @@ export function createAuthController(
     }),
 
     login: asyncHandler(async (req, res) => {
+      ensureJwtSecretConfigured(jwtSecret);
       const { email, password } = req.body;
 
       const user = await UserModel.findOne({ email }).select("+passwordHash");

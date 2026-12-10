@@ -35,6 +35,8 @@ apiClient.interceptors.response.use(
         status === 401 ? 'Session expired — please sign in again.'
         : status === 403 ? 'You do not have permission to perform this action.'
         : status === 429 ? (payload?.message ?? 'Too many requests — please wait and try again.')
+        : status >= 500 && payload?.code === 'AUTH_CONFIG_ERROR'
+          ? 'Server authentication is not configured. Please contact the administrator.'
         : status >= 500 ? 'A server error occurred. Please try again later.'
         : (payload?.message ?? err.message)
       return Promise.reject(new Error(message))

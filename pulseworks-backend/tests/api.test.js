@@ -198,7 +198,7 @@ function createInMemoryModel(MongooseModel) {
   };
 }
 
-async function buildTestApp() {
+async function buildTestApp(jwtSecret = TEST_JWT_SECRET) {
   const TaskModel = createInMemoryModel(Task);
   const UserModel = createInMemoryModel(User);
 
@@ -213,7 +213,7 @@ async function buildTestApp() {
 
   const app = createApp({
     corsOrigins: ["http://localhost:5173"],
-    jwtSecret: TEST_JWT_SECRET,
+    jwtSecret,
     TaskModel,
     UserModel,
   });
@@ -274,6 +274,21 @@ test("production auth cookies support cross-site frontend deployments", () => {
   } finally {
     env.isProduction = previousIsProduction;
   }
+});
+
+test("registration fails before persisting a user when JWT_SECRET is missing", async () => {
+  const { app, UserModel } = await buildTestApp("");
+  const email = "missing-secret@pulseworks.ai";
+
+  const res = await request(app).post("/api/auth/register").send({
+    name: "Missing Secret",
+    email,
+    password: "Password123",
+  });
+
+  assert.equal(res.status, 500);
+  assert.equal(res.body.error.code, "AUTH_CONFIG_ERROR");
+  assert.equal(await UserModel.findOne({ email }), null);
 });
 
 test("User registration sets HttpOnly JWT cookie, prevents role self-escalation, and rejects duplicates", async () => {
