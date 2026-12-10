@@ -1,12 +1,24 @@
 import axios from 'axios'
 
+const DEFAULT_API_BASE = import.meta.env.DEV
+  ? 'http://localhost:4000/api'
+  : 'https://pulsework-ai-1-zokq.onrender.com/api'
+
+const configuredApiBase = import.meta.env.VITE_API_BASE_URL?.trim()
+const hasProductionLoopbackApi = import.meta.env.PROD
+  && /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/i.test(configuredApiBase || '')
+
+export const API_BASE_URL = (
+  hasProductionLoopbackApi ? DEFAULT_API_BASE : configuredApiBase || DEFAULT_API_BASE
+).replace(/\/+$/, '')
+
 /**
  * Shared axios instance.
  * withCredentials: true  → sends the HttpOnly JWT cookie on every request.
  * No Bearer token is used; authentication is entirely cookie-based.
  */
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL,
+  baseURL: API_BASE_URL,
   timeout: 15_000,
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true,

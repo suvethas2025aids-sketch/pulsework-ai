@@ -35,7 +35,7 @@ export function getAuthCookieOptions() {
   return {
     httpOnly: true,
     secure: env.isProduction,
-    sameSite: env.isProduction ? "strict" : "lax",
+    sameSite: env.isProduction ? "none" : "lax",
     maxAge: env.cookieMaxAgeMs,
     path: "/",
   };

@@ -15,7 +15,7 @@ npm run dev     # starts Express server on http://localhost:4000
 
 - `PORT` (default `4000`)
 - `MONGODB_URI` / `MONGO_URL`
-- `CORS_ORIGINS` (comma-separated allowlist, defaults to `http://localhost:5173,http://localhost:3000`)
+- `CORS_ORIGINS` (comma-separated additional origins; the deployed Vercel frontend is always allowed)
 - `JWT_SECRET` (required in `production`; dev fallback provided locally)
 - `JWT_EXPIRES_IN` (default `7d`)
 - `JWT_COOKIE_NAME` (default `pulseworks_token`)

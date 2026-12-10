@@ -3,13 +3,11 @@ import dotenv from "dotenv";
 dotenv.config();
 
 function parseCorsOrigins(raw) {
-  if (!raw || typeof raw !== "string") {
-    return ["http://localhost:5173", "http://localhost:3000"];
-  }
-  return raw
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  const configuredOrigins = raw && typeof raw === "string"
+    ? raw.split(",").map((origin) => origin.trim()).filter(Boolean)
+    : ["http://localhost:5173", "http://localhost:3000"];
+
+  return [...new Set([...configuredOrigins, "https://pulsework-ai-jade.vercel.app"])];
 }
 
 const port = Number(process.env.PORT ?? 4000);

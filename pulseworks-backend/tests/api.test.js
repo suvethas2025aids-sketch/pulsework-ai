@@ -3,8 +3,10 @@ import test from "node:test";
 import mongoose from "mongoose";
 import request from "supertest";
 import { createApp } from "../src/app.js";
+import { env } from "../src/config/env.js";
 import Task from "../src/models/Task.js";
 import User, { hashPassword } from "../src/models/User.js";
+import { getAuthCookieOptions } from "../src/utils/jwt.js";
 
 const TEST_JWT_SECRET = "test-suite-jwt-secret-key";
 
@@ -250,6 +252,28 @@ test("CORS restriction allows allowlisted origins and rejects untrusted origins 
   assert.equal(blocked.status, 403);
   assert.equal(blocked.body.success, false);
   assert.equal(blocked.body.error.code, "CORS_FORBIDDEN");
+});
+
+test("default CORS allowlist accepts the deployed Vercel frontend", async () => {
+  const res = await request(createApp())
+    .get("/api/health")
+    .set("Origin", "https://pulsework-ai-jade.vercel.app");
+
+  assert.equal(res.status, 200);
+  assert.equal(res.headers["access-control-allow-origin"], "https://pulsework-ai-jade.vercel.app");
+});
+
+test("production auth cookies support cross-site frontend deployments", () => {
+  const previousIsProduction = env.isProduction;
+  env.isProduction = true;
+
+  try {
+    const options = getAuthCookieOptions();
+    assert.equal(options.sameSite, "none");
+    assert.equal(options.secure, true);
+  } finally {
+    env.isProduction = previousIsProduction;
+  }
 });
 
 test("User registration sets HttpOnly JWT cookie, prevents role self-escalation, and rejects duplicates", async () => {
