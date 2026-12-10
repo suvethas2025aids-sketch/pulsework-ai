@@ -1,9 +1,14 @@
-const DEFAULT_API_BASE = "http://localhost:4000/api";
+const DEFAULT_API_BASE = import.meta.env.DEV
+  ? "http://localhost:4000/api"
+  : "https://pulsework-ai-1-zokq.onrender.com/api";
+
+const configuredApiBase = import.meta.env.VITE_API_BASE_URL?.trim();
+const hasProductionLoopbackApi = import.meta.env.PROD
+  && /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/i.test(configuredApiBase || "");
 
 export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE
+  hasProductionLoopbackApi ? DEFAULT_API_BASE : configuredApiBase || DEFAULT_API_BASE
 )
-  .trim()
   .replace(/\/+$/, "");
 
 export class ApiError extends Error {
